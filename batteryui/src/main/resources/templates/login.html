@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - MTR CUC Translator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            height: 100vh;
+            background-color: #eaecec;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .main-wrapper {
+            width: 90%;
+            max-width: 1480px;          /* 稍微拉大一點空間 */
+            height: 85vh;
+            min-height: 520px;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(241, 240, 240, 0.911);
+            overflow: hidden;
+            display: flex;
+        }
+
+        .left-side {
+            flex: 7;                    /* ← 從 6 改成 7，左邊更寬 */
+            background: linear-gradient(135deg, #62a8eb 0%, #051b38 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .left-side img {
+            position: absolute;
+            inset: 4% 3% 4% 3%;         /* top right bottom left 更對稱 */
+            width: 94%;                 /* ← 拉大到 94% */
+            height: 92%;
+            object-fit: contain;        /* 保持圖片比例，不強制變形 */
+            /* 移除或大幅降低 scaleY，若還想微調高度可改成 1.05~1.12 */
+            transform: scale(1.03);     /* 輕微整體放大，視覺更飽滿 */
+            transform-origin: center;
+            border-radius: 10px;
+            /* 可選：加一點陰影讓圖更有層次 */
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+        }
+
+        .right-side {
+            flex: 3;                    /* ← 對應左邊變7，這邊變3 */
+            background-color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+        }
+
+        .login-container {
+            width: 100%;
+            max-width: 360px;           /* 稍微加寬一點表單區 */
+        }
+
+        .welcome-title {
+            text-align: left;
+            margin-bottom: 36px;
+        }
+
+        .welcome-title h1:first-child {
+            font-weight: 300;
+            font-size: 24px;
+            color: #555;
+        }
+
+        .welcome-title h1:last-child {
+            font-weight: 600;
+            font-size: 30px;
+            color: #222;
+            margin-top: -10px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            color: #444;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        input[type="text"],
+        input[type="password"] {
+            width: 100%;
+            padding: 13px 16px;
+            margin-bottom: 20px;
+            border: 1px solid #ccc;
+            border-radius: 20px;
+            font-size: 16px;
+            background-color: #fafafa;
+        }
+
+        input::placeholder {
+            color: #aaa;
+            opacity: 1;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background-color: #4a90e2;
+            color: white;
+            border: none;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(74, 144, 226, 0.3);
+        }
+
+        button:hover {
+            background-color: #357abd;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(53, 122, 189, 0.45);
+        }
+
+        .error {
+            color: #d32f2f;
+            text-align: center;
+            margin-top: 12px;
+            font-size: 14px;
+        }
+
+        .footer-text {
+            position: absolute;
+            bottom: 16px;
+            right: 24px;
+            font-size: 12px;
+            color: #888;
+            opacity: 0.8;
+            pointer-events: none;
+        }
+
+        @media (max-width: 768px) {
+            .main-wrapper {
+                width: 94%;
+                height: 90vh;
+                border-radius: 0;
+                box-shadow: none;
+                flex-direction: column;
+            }
+
+            .left-side {
+                flex: none;
+                height: 38vh;
+            }
+
+            .left-side img {
+                inset: 5% 4% 5% 4%;
+                width: 92%;
+                height: 90%;
+                transform: scale(1.02);
+            }
+
+            .right-side {
+        position: relative;          /* 確保它是相對定位容器 */
+        padding: 32px 24px 60px 24px; /* 底部多留一點空間給 footer-text */
+    }
+
+    .footer-text {
+        position: absolute;
+        bottom: 12px;                /* 離底部更近一點 */
+        right: 24px;                 /* 保持右邊距 */
+        font-size: 11px;
+        color: #888;
+        opacity: 0.8;
+        pointer-events: none;
+    }
+
+            .login-container {
+                max-width: 100%;
+            }
+
+            
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-wrapper">
+
+        <div class="left-side">
+            <img th:src="@{/image1.jpeg}" alt="MTR CUC Translator Background">
+        </div>
+
+        <div class="right-side">
+            <div class="login-container">
+
+                <div class="welcome-title">
+                    <h1>Welcome to</h1><br>
+                    <h1>MTR CUC Translator</h1>
+                </div>
+
+                <form th:action="@{/mtrcuc/login}" method="post">
+                    <label for="username"></label>
+                    <input type="text" id="username" name="username" 
+                           placeholder="👤 Username" required>
+
+                    <label for="password"></label>
+                    <input type="password" id="password" name="password" 
+                           placeholder="🔒 Password" required>
+
+                    <button type="submit">Login</button>
+                </form>
+            </div>
+
+            <div class="footer-text">
+                © Copyright 2025, AccentHK - All rights reserved
+            </div>
+        </div>
+
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dictionary editor</title>
+    <style>
+        body {
+            font-family: 'Microsoft JhengHei', Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #12bff3 0%, #d7e5eb 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            background: white;
+            border-radius: 15px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 40px;
+            font-size: 2.5em;
+        }
+
+        /* 輸入區塊 */
+        .input-section {
+            margin-bottom: 50px;
+            padding: 30px 20px;
+            background: #f9fbfc;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+
+        .header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 35px;
+        }
+
+        .header-title {
+            font-size: 1.25em;
+            font-weight: bold;
+            color: #444;
+        }
+
+        /* 切換開關 */
+        .switch-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #555;
+            user-select: none;
+        }
+
+        .switch-container span { color: #667eea; }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 64px;
+            height: 36px;
+        }
+
+        .switch input { opacity: 0; width: 0; height: 0; }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 36px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 28px;
+            width: 28px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider { background-color: #667eea; }
+        input:checked + .slider:before { transform: translateX(28px); }
+
+        /* 輸入列 */
+        .input-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-bottom: 40px;
+            padding: 0 10px;
+        }
+
+        .input-wrapper {
+            flex: 1;
+            max-width: 45%;
+            min-width: 280px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 18px 16px;
+            border: 2px solid #e1e5e9;
+            border-radius: 12px;
+            font-size: 1.15em;
+            transition: all 0.3s ease;
+            box-sizing: border-box;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.15);
+        }
+
+        .arrow {
+            font-size: 3em;
+            font-weight: bold;
+            color: #667eea;
+            user-select: none;
+        }
+
+        .save-btn {
+            background-color: #4a90e2;
+            color: white;
+            border: none;
+            padding: 16px 36px;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .save-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 25px rgba(102, 126, 234, 0.35);
+        }
+
+        /* 顯示區 */
+        .display-section {
+            margin-top: 40px;
+            padding: 30px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 5px solid #667eea;
+            min-height: 180px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: flex-start;
+        }
+
+        .dict-list {
+            width: 100%;
+            font-size: 1.25em;
+            line-height: 2.2;
+            color: #333;
+        }
+
+        .dict-item {
+            padding: 6px 0;
+            border-bottom: 1px dashed #ddd;
+        }
+
+        .dict-item:last-child { border-bottom: none; }
+
+        .empty-message {
+            color: #888;
+            font-style: italic;
+            text-align: center;
+            width: 100%;
+            padding: 20px 0;
+        }
+        .button-group {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;              /* 兩個按鈕間距 */
+    margin-top: 20px;
+    flex-wrap: wrap;        /* 手機版自動換行 */
+}
+
+/* 刪除按鈕 - 淺紅色風格 */
+.delete-btn {
+    background-color: #4a90e2;
+    color: white;
+    border: none;
+    padding: 16px 36px;
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 12px rgba(74, 144, 226, 0.3);
+}
+
+.delete-btn:hover {
+    background: linear-gradient(135deg, #ee5a5a 0%, #e03e3e 100%);
+    transform: translateY(-3px);
+    box-shadow: 0 12px 25px rgba(255, 107, 107, 0.45);
+}
+
+.delete-btn:active {
+    transform: translateY(-1px);
+}
+.button-row {
+    position: relative;
+    display: flex;
+    justify-content: center;   /* 讓子元素可以各自定位 */
+    align-items: center;
+    margin-top: 30px;
+    min-height: 60px;
+}
+
+/* Save 按鈕：強制置中 */
+.centered-save {
+    position: relative;
+    z-index: 2;
+    color: white;
+    padding: 14px;
+    border: none;
+    border-radius: 14px;  
+    background-color: #4a90e2;
+    font-size: 16px;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(74, 144, 226, 0.3);
+}
+
+/* Delete 按鈕：靠最右邊 */
+.right-delete {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    background: linear-gradient(135deg, #ff6b6b 0%, #ee5a5a 100%);
+    box-shadow: 0 6px 15px rgba(255, 107, 107, 0.3);
+    padding: 6px 6px;   /* 稍微縮小一點，避免太靠近邊緣 */
+}
+.global-delete-button {
+    margin-top: 50px;
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: center;
+    padding: 0 20px;
+}
+
+.delete-btn-global {
+    background-color: #4a90e2;
+    color: white;
+    border: none;
+    padding: 14px;
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 12px rgba(74, 144, 226, 0.3);
+    min-width: 220px;
+}
+
+.delete-btn-global:hover {
+    background: linear-gradient(135deg, #ee5a5a, #c0392b);
+    transform: translateY(-4px);
+    box-shadow: 0 12px 28px rgba(255, 107, 107, 0.5);
+}
+
+.delete-btn-global:active {
+    transform: translateY(-1px);
+}
+.top-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 40px;
+            background-color: #184048;
+            color: white;
+            font-size: 20px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            padding-left: 30px;
+            z-index: 1000;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+        }
+
+/* 手機優先：小螢幕也保持美觀 */
+@media (max-width: 560px) {
+    .delete-btn-global {
+        padding: 14px 30px;
+        font-size: 1.1em;
+    }
+}
+
+/* 手機版自動換行（小螢幕時 Delete 會掉到下一行，不會擠） */
+@media (max-width: 560px) {
+    .button-row {
+        flex-direction: column;
+        gap: 20px;
+    }
+    .right-delete {
+        position: static;
+        transform: none;
+    }
+    .centered-save {
+        order: 1;
+    }
+    .right-delete {
+        order: 2;
+    }
+}
+
+        /* 確認視窗 */
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); backdrop-filter: blur(5px); }
+        .modal-content { background: white; margin: 15% auto; padding: 30px; border-radius: 15px; width: 90%; max-width: 450px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.3); animation: modalSlideIn 0.3s ease-out; }
+        .modal h2 { color: #333; margin-bottom: 20px; font-size: 1.5em; }
+        .modal p { color: #666; margin-bottom: 30px; line-height: 1.6; }
+        .modal-buttons { display: flex; gap: 15px; justify-content: center; }
+        .btn-confirm { background: #28a745; color: white; padding: 12px 25px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        .btn-confirm:hover { background: #218838; transform: translateY(-1px); }
+        .btn-cancel { background: #6c757d; color: white; padding: 12px 25px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        .btn-cancel:hover { background: #5a6268; transform: translateY(-1px); }
+
+        @keyframes modalSlideIn { from { opacity: 0; transform: translateY(-50px) scale(0.9); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    </style>
+</head>
+<body>
+    <div class="top-bar">Dictionary</div>
+    <div class="container">
+        <h1>Dictionary editor</h1>
+        
+        <div class="input-section">
+            <div class="header-row">
+                <div class="header-title">請輸入要替換的詞彙（左邊 → 右邊）</div>
+                <div class="switch-container">
+                    <span>Staff dic</span>
+                    <label class="switch">
+                        <input type="checkbox" id="modeSwitch">
+                        <span class="slider round"></span>
+                    </label>
+                    <span>Pax dic</span>
+                    
+                </div>
+            </div>
+
+            <div class="input-row">
+                <div class="input-wrapper">
+                    <input type="text" id="textBefore" placeholder="替換前文字..." maxlength="100">
+                </div>
+                <div class="arrow">→</div>
+                <div class="input-wrapper">
+                    <input type="text" id="textAfter" placeholder="替換後文字..." maxlength="100">
+                </div>
+            </div>
+            
+            <div class="button-row">
+    <!-- Save 按鈕（置中） -->
+    <button class="save-btn centered-save" onclick="saveText()">
+        Save Dictionary
+    </button>
+
+    
+</div>
+        </div>
+
+        <!-- 這裡會顯示 API 載入的字典內容 -->
+        <div class="display-section" id="displaySection">
+            <div class="empty-message">載入中...</div>
+        </div>
+        <div class="global-delete-button">
+        <button class="delete-btn-global" onclick="deleteLastItem()">
+            Delete last dictionary
+        </button>
+    </div>
+    </div>
+
+    <!-- 確認視窗 -->
+    <div id="confirmModal" class="modal">
+        <div class="modal-content">
+            <h2>確認儲存</h2>
+            <p>您確定要儲存以下替換規則嗎？<br>
+            <strong id="confirmText"></strong></p>
+            <div class="modal-buttons">
+                <button class="btn-confirm" onclick="confirmSave()">確定儲存</button>
+                <button class="btn-cancel" onclick="cancelSave()">取消</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    let tempText = '';
+    let pendingPayload = null;
+    const modeSwitch = document.getElementById('modeSwitch');
+    const displaySection = document.getElementById('displaySection');
+
+    // 判斷目前模式
+    function isPaxMode() {
+        return modeSwitch.checked;
+    }
+
+    // 統一的載入字典函式
+    function loadDictionary() {
+        const url = isPaxMode() 
+            ? 'http://antares.ksstec.com.hk:57025/displaypaxList' 
+            : 'http://antares.ksstec.com.hk:57025/displayList';
+
+        displaySection.innerHTML = '<div class="empty-message">載入中...</div>';
+
+        fetch(url)
+            .then(res => {
+                if (!res.ok) throw new Error('無法連線到伺服器');
+                return res.json();
+            })
+            .then(data => {
+                
+                const dictItem = data.find(item => item.id === 'global_dict') || data[0];
+                const list = dictItem?.translatelist || [];
+
+                if (list.length === 0) {
+                    displaySection.innerHTML = '<div class="empty-message">目前沒有任何字典內容</div>';
+                    return;
+                }
+
+                const html = list.map(item => {
+                    const [before, after] = item.split('=');
+                    return `<div class="dict-item"><strong>${before}</strong> → ${after}</div>`;
+                }).join('');
+
+                displaySection.innerHTML = `
+                    <div style="margin-bottom:15px; font-weight:bold; color:#667eea;">
+                        目前${isPaxMode() ? 'Pax' : 'Staff'}字典內容：
+                    </div>
+                    <div class="dict-list">${html}</div>
+                `;
+            })
+            .catch(err => {
+                displaySection.innerHTML = `<div class="empty-message">載入失敗：${err.message}</div>`;
+                console.error(err);
+            });
+    }
+
+    // 頁面一載入就先顯示對應模式的字典
+    window.addEventListener('DOMContentLoaded', () => {
+        loadDictionary();
+    });
+
+    // 當開關切換時，立即重新載入對應字典
+    modeSwitch.addEventListener('change', () => {
+        loadDictionary();
+    });
+
+    // ────────────────────── 以下是你原本的儲存邏輯（保留不變） ──────────────────────
+
+    function saveText() {
+        const before = document.getElementById('textBefore').value.trim();
+        const after  = document.getElementById('textAfter').value.trim();
+        
+        if (!before || !after) {
+            alert('請同時填寫「替換前」與「替換後」的文字！');
+            return;
+        }
+        
+        pendingPayload = before + "=" + after;
+        document.getElementById('confirmText').textContent = `${before} → ${after}`;
+        document.getElementById('confirmModal').style.display = 'block';
+    }
+    
+
+    function confirmSave() {
+        if (!pendingPayload) return;
+
+        document.getElementById('confirmModal').style.display = 'none';
+        
+        // 這裡也根據模式選擇要呼叫哪個 API（Staff 或 Pax）
+        const apiUrl = isPaxMode() 
+            ? 'http://antares.ksstec.com.hk:57025/adddatapax'   // 假設你有對應的 Pax 新增 API
+            : 'http://antares.ksstec.com.hk:57025/adddatastaff';
+
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+        fetch(apiUrl, {
+            method: 'POST',
+            headers: { 
+                'Content-Type': 'text/plain',
+                'X-CSRF-TOKEN': csrfToken || ''
+            },
+            body: pendingPayload
+        })
+        .then(res => {
+            if (!res.ok) throw new Error('儲存失敗');
+            return res.json();
+        })
+        .then(data => {
+            console.log('儲存成功，最新完整字典：', data);
+
+            const [before, after] = pendingPayload.split('=');
+            const newItem = `<div class="dict-item"><strong>${before}</strong> → ${after}</div>`;
+            
+            let listContainer = displaySection.querySelector('.dict-list');
+            if (!listContainer) {
+                displaySection.innerHTML = `
+                    <div style="margin-bottom:15px; font-weight:bold; color:#667eea;">
+                        目前${isPaxMode() ? 'Pax' : 'Staff'}字典內容：
+                    </div>
+                    <div class="dict-list"></div>
+                `;
+                listContainer = displaySection.querySelector('.dict-list');
+            }
+            
+            listContainer.insertAdjacentHTML('afterbegin', newItem);
+
+            // 新增成功動畫
+            const added = listContainer.firstElementChild;
+            if (added) {
+                added.style.backgroundColor = '#d4edda';
+                setTimeout(() => added.style.backgroundColor = '', 800);
+            }
+
+            // 清空輸入框
+            document.getElementById('textBefore').value = '';
+            document.getElementById('textAfter').value = '';
+            document.getElementById('textBefore').focus();
+        })
+        .catch(err => {
+            alert('儲存失敗：' + err.message);
+            console.error(err);
+        })
+        .finally(() => {
+            pendingPayload = null;
+        });
+    }
+
+    function cancelSave() {
+        document.getElementById('confirmModal').style.display = 'none';
+        pendingPayload = null;
+    }
+
+    function deleteLastItem() {
+    // 先問用戶是否真的要刪除（建議保留）
+    if (!confirm('確定要刪除最後一筆字典嗎？\n（此動作無法復原）')) {
+        return;
+    }
+
+    const apiUrl = isPaxMode()
+        ? 'http://antares.ksstec.com.hk:57025/dellatepax'
+        : 'http://antares.ksstec.com.hk:57025/dellatestaff';
+
+    // 使用 fetch + GET 方法（超簡單！）
+    fetch(apiUrl, {
+        method: 'GET',           // 明確指定 GET
+        cache: 'no-cache'        // 避免瀏覽器快取（重要！）
+    })
+    .then(response => {
+        if (!response.ok) {
+            throw new Error('刪除失敗，伺服器回傳錯誤');
+        }
+        // 成功了！什麼都不用處理，直接刷新顯示
+        alert('已成功刪除最後一筆！');
+        loadDictionary();  // 重新載入最新字典內容
+    })
+    .catch(error => {
+        // 失敗也簡單提示一下
+        alert('刪除失敗：' + error.message);
+        console.error('刪除錯誤：', error);
+    });
+}
+
+    // 點背景關閉 modal
+    document.getElementById('confirmModal').addEventListener('click', e => {
+        if (e.target === e.currentTarget) cancelSave();
+    });
+
+    // Enter 快速儲存
+    document.getElementById('textBefore').addEventListener('keypress', e => { if (e.key === 'Enter') saveText(); });
+    document.getElementById('textAfter').addEventListener('keypress', e => { if (e.key === 'Enter') saveText(); });
+</script>
+</body>
+</html>

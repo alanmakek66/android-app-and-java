@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <title>近一個月使用量統計</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    .top-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 40px;
+            background-color: #0C1F23;
+            color: white;
+            font-size: 20px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            padding-left: 30px;
+            z-index: 1000;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+        }
+    body {
+      padding: 40px;
+      font-family: "Microsoft JhengHei", "微軟正黑體", sans-serif;
+      background: #f5f7fa;
+      margin: 0;
+    }
+    h2 {
+      text-align: center;
+      color: #333;
+      font-size: 28px;
+      margin-bottom: 30px;
+    }
+
+    /* 主要容器：左右並排 */
+    .container {
+      display: flex;
+      gap: 40px;
+      flex-wrap: wrap;          /* 螢幕太小時會自動換行 */
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    /* 圖表區（左邊） */
+    .chart-container {
+      flex: 2;                  /* 佔較大比例 */
+      min-width: 300px;
+      max-width: 1200px;
+      height: 680px;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+      padding: 20px;
+    }
+
+    /* 表格區（右邊） */
+    .table-container {
+      flex: 1;                  /* 佔較小比例 */
+      min-width: 300px;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+      padding: 20px;
+      height: fit-content;
+    }
+
+    h3 {
+      margin-top: 0;
+      color: #333;
+      text-align: center;
+    }
+
+    /* 美化表格 */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 16px;
+    }
+    th {
+      background: #1e90ff;
+      color: white;
+      padding: 14px 10px;
+      text-align: center;
+      font-weight: bold;
+    }
+    td {
+      padding: 12px 10px;
+      text-align: center;
+      border-bottom: 1px solid #ddd;
+    }
+    tr:nth-child(even) {
+      background-color: #f9fbfd;
+    }
+    tr:hover {
+      background-color: #ebf3fd;
+    }
+    .loading {
+      text-align: center;
+      color: #666;
+      font-size: 18px;
+      padding: 40px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="top-bar">Tablet Status</div>
+
+  <div class="container">
+    <!-- 左邊：圖表 -->
+    <div class="chart-container">
+      <canvas id="myChart"></canvas>
+    </div>
+
+    <!-- 右邊：表格 -->
+    <div class="table-container">
+      <h3>Station Usage</h3>
+      <div id="tableWrapper" class="loading">載入中...</div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'http://localhost:8080/counterdata';
+
+    async function fetchData() {
+      const response = await fetch(API_URL);
+      if (!response.ok) throw new Error('API 連線失敗');
+      return await response.json();
+    }
+
+    async function init() {
+      try {
+        const data = await fetchData();
+
+        // 1. 繪製圖表（原本的程式碼）
+        const labels = data.map(item => item.cucid);
+        const values = data.map(item => parseInt(item.usage));
+
+        new Chart(document.getElementById('myChart'), {
+          type: 'bar',
+          data: {
+            labels: labels,
+            datasets: [{
+              label: 'Usage',
+              data: values,
+              backgroundColor: 'rgba(54, 162, 235, 0.7)',
+              borderColor: '#1e90ff',
+              borderWidth: 2,
+              borderRadius: 8,
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { font: { size: 16 } } } },
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: { font: { size: 14 } },
+                title: { display: true, text: 'Usage', font: { size: 18, weight: 'bold' } }
+              },
+              x: { ticks: { font: { size: 16 } } }
+            }
+          }
+        });
+
+        // 2. 建立表格
+        const tableHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Station</th>
+                <th>Usage</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${data.map(row => `
+                <tr>
+                  <td>${row.cucid}</td>
+                  <td>${row.usage}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+
+        document.getElementById('tableWrapper').innerHTML = tableHTML;
+
+      } catch (err) {
+        console.error(err);
+        const errorMsg = `<p style="color:red;text-align:center;">載入失敗：${err.message}</p>`;
+        document.getElementById('myChart').insertAdjacentHTML('afterend', errorMsg);
+        document.getElementById('tableWrapper').innerHTML = errorMsg;
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

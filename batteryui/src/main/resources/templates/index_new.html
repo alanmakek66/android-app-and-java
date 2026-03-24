@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-TW" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>tab monitor</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: "Microsoft JhengHei", Arial, sans-serif;
+            background-color: #f1ebeb;
+            min-height: 100vh;
+            color: #333;
+            padding: 100px 20px 40px 20px;
+        }
+        .top-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 40px;
+            background-color: #184048;
+            color: white;
+            font-size: 20px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            padding-left: 30px;
+            z-index: 1000;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+        }
+        .container-wrapper {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 30px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .container {
+            background: white;                    /* 改成白色 */
+            border-radius: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            padding: 24px 30px;
+            transition: all 0.3s;
+        }
+        .container h2 {
+            margin: 0 0 20px 0;
+            font-size: 36px;
+            font-weight: bold;
+            text-align: center;
+            color: #080808;
+        }
+        .devices {
+            display: flex;
+            justify-content: center;
+            gap: 70px;                           /* 加大間距，讓白色從中間露出 */
+            flex-wrap: nowrap;
+            padding: 10px 0;
+            background: white;             /* 移除藍色背景 */
+        }
+        @media (max-width: 768px) {
+            .devices {
+                flex-wrap: wrap;
+                gap: 50px;
+                justify-content: center;
+            }
+            .container-wrapper {
+                grid-template-columns: 1fr;
+                max-width: 500px;
+            }
+        }
+        .device {
+            text-align: center;
+            min-width: 170px;
+            padding: 20px 24px;                  
+            border-radius: 18px;
+            background: #B7EDF3;                 
+            box-shadow: 0 6px 16px rgba(0,0,0,0.18);
+            transition: all 0.3s;
+        }
+        .device:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.25);
+        }
+        .device.inactive {
+            background: #B7EDF3 !important;     
+            box-shadow: 0 4px 15px rgba(150, 0, 0, 0.3);
+        }
+        .device.inactive .icon i {
+            filter: grayscale(70%) brightness(0.8);
+        }
+        .device.inactive .device-id,
+        .device.inactive .status,
+        .device.inactive .time {
+            color: #000000 !important;
+            
+            text-shadow: 0 1px 2px rgba(255,255,255,0.5);
+        }
+        .device.inactive .device-id {
+            
+        }
+        .device.inactive .time {
+            color: #c62828 !important;
+        }
+        .icon {
+            position: relative;
+            width: 74px;
+            height: 74px;
+            margin: 0 auto 12px;
+        }
+        .icon i {
+            font-size: 74px;
+            color: #535151cc;
+            filter: drop-shadow(0 0 5px rgba(0,0,0,0.2));
+        }
+        .icon::after {
+            content: '';
+            position: absolute;
+            top: 8px;
+            left: 12px;
+            width: 50px;
+            height: 50px;
+            background: #00ff41;
+            border-radius: 4px;
+            z-index: 1;
+            opacity: 0.9;
+            box-shadow: inset 0 0 10px rgba(0, 255, 65, 0.5);
+        }
+        .device.inactive .icon::after {
+            background: #e90909 !important;
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.6) !important;
+            opacity: 1 !important;
+        }
+        .device-id {
+            font-size: 1.6rem;
+            font-weight: bold;
+            margin: 10px 0 6px;
+            color: #0f0f0f;
+        }
+        .status {
+            font-size: 1rem;
+            margin: 8px 0;
+            color: #000000;
+        }
+        .time {
+            font-size: 0.95rem;
+            color: #000000;
+        }
+        .time.expired {
+            color: #ff0000 !important;
+            font-weight: bold;
+        }
+        .level-80 { color: #111111; }
+        .level-60 { color: #111111; }
+        .level-40 { color: #e65100; }
+        .level-20 { color: #c62828; }
+        .footer {
+            grid-column: 1 / -1;
+            text-align: center;
+            margin-top: 50px;
+            color: #333;
+            font-size: 1.0rem;
+        }
+        @media (max-width: 768px) {
+            body {
+        padding: 100px 8px 40px 4px;   
+        
+    }
+    .container-wrapper {
+        grid-template-columns: 1fr;           /* 維持一行一個 container（一組地點） */
+        max-width: 90%;                      /* 填滿螢幕寬度 */
+        gap: 15px;
+        padding: 0 8px 0 4px;
+    }
+
+    .container {
+        padding: 16px 12px;                   /* 壓縮內距 */
+    }
+
+    .container h2 {
+        font-size: 24px;                      /* 地點標題縮小 */
+        margin-bottom: 12px;
+    }
+
+    .devices {
+        flex-wrap: nowrap !important;         /* 強制不換行 → 水平並排 */
+        flex-direction: row;                  /* 確保是橫向 */
+        justify-content: center;              /* 置中 */
+        gap: 30px;                            /* 兩個 tablet 之間距（可再調小） */
+        overflow-x: auto;                     /* 螢幕太窄時允許左右滑動 */
+        padding: 8px 0;
+        scroll-snap-type: x proximity;        /* 可選：滑動有吸附感 */
+        -webkit-overflow-scrolling: touch;    /* iOS 滑順 */
+    }
+
+    .device {
+        min-width: 140px;                     /* 每個 tablet 最小寬度（可調 120~160px） */
+        flex: 0 0 auto;                       /* 不讓它被拉伸 */
+        padding: 14px 10px;
+        border-radius: 14px;
+    }
+
+    .icon {
+        width: 60px;
+        height: 60px;
+    }
+    .icon i {
+        font-size: 60px;
+    }
+    .icon::after {
+        width: 40px;
+        height: 40px;
+        top: 10px;
+        left: 10px;
+    }
+
+    .device-id {
+        font-size: 1.2rem;                    /* 約 19px */
+        margin: 6px 0 4px;
+    }
+
+    .status, .time {
+        font-size: 0.85rem;                   /* 約 13.6px */
+    }
+}
+
+/* 極窄螢幕（例如 < 500px），再進一步壓縮 */
+@media (max-width: 500px) {
+    .icon {
+        width: 52px;
+        height: 52px;
+    }
+    .icon i {
+        font-size: 48px;
+    }
+    .icon::after {
+        width: 36px;               
+        height: 36px;
+        top: 4px;                  
+        left: 8px;                 
+    }
+}
+    </style>
+</head>
+<body>
+    <div class="top-bar">Tablet Status</div>
+
+    <div class="container-wrapper">
+        <div class="container"><h2>CUC-AIR</h2><div class="devices" data-location="CUC-AIR"></div></div>
+        <div class="container"><h2>CUC-TST</h2><div class="devices" data-location="CUC-TST"></div></div>
+        <div class="container"><h2>CUC-CEN</h2><div class="devices" data-location="CUC-CEN"></div></div>
+        <div class="container"><h2>CUC-CAB</h2><div class="devices" data-location="CUC-CAB"></div></div>
+        <div class="container"><h2>CUC-OCP</h2><div class="devices" data-location="CUC-OCP"></div></div>
+        <div class="container"><h2>CUC-TKO</h2><div class="devices" data-location="CUC-TKO"></div></div>
+    </div>
+
+    <div class="footer">
+        Last updated：<span th:text="${#dates.format(#dates.createNow(), 'yyyy-MM-dd HH:mm:ss')}"></span>
+        <br>5 mins auto update
+    </div>
+
+    <script th:inline="javascript">
+/*<![CDATA[*/
+document.addEventListener("DOMContentLoaded", function () {
+  const devices = /*[[${devices}]]*/ [];
+  const latestUpdate = new Date();
+  document.querySelectorAll(".devices").forEach(el => el.innerHTML = "");
+  const groups = {};
+  devices.forEach(dev => {
+    if (!groups[dev.location]) groups[dev.location] = [];
+    groups[dev.location].push(dev);
+  });
+  document.querySelectorAll(".devices").forEach(container => {
+    const location = container.dataset.location;
+    let locationDevices = groups[location] || [];
+    locationDevices = locationDevices.map(dev => {
+      const deviceTime = new Date(dev.timeOnly + "+08:00");
+      const diffMinutes = (latestUpdate - deviceTime) / (1000 * 60);
+      const isTimeout = diffMinutes > 59 || isNaN(deviceTime.getTime());
+      return { ...dev, isTimeout };
+    });
+    const hasPax = locationDevices.some(dev => dev.deviceid.includes("-PAX"));
+    const hasStaff = locationDevices.some(dev => dev.deviceid.includes("-STAFF"));
+    const finalDevices = [];
+    // STAFF 先
+    if (hasStaff) {
+      const staffDev = locationDevices.find(dev => dev.deviceid.includes("-STAFF"));
+      finalDevices.push(staffDev);
+    } else {
+      finalDevices.push({
+        location: location,
+        deviceid: "MISSING-STAFF",
+        statusText: "N/A",
+        level: 0,
+        timeOnly: "",
+        isFake: true,
+        isTimeout: true
+      });
+    }
+    // PAX 後
+    if (hasPax) {
+      const paxDev = locationDevices.find(dev => dev.deviceid.includes("-PAX"));
+      finalDevices.push(paxDev);
+    } else {
+      finalDevices.push({
+        location: location,
+        deviceid: "MISSING-PAX",
+        statusText: "N/A",
+        level: 0,
+        timeOnly: "",
+        isFake: true,
+        isTimeout: true
+      });
+    }
+    finalDevices.forEach(dev => {
+      const isInactive = dev.isTimeout || dev.isFake || false;
+      const suffix = dev.deviceid.includes("-PAX") || (dev.isFake && dev.deviceid.includes("PAX")) ? "PAX" :
+                     dev.deviceid.includes("-STAFF") || (dev.isFake && dev.deviceid.includes("STAFF")) ? "STAFF" : "平板";
+      const levelClass = isInactive ? "level-20" :
+                         dev.level >= 80 ? "level-80" :
+                         dev.level >= 60 ? "level-60" :
+                         dev.level >= 40 ? "level-40" : "level-20";
+      // ─────────────── 顯示格式在這裡處理 ───────────────
+      const statusText = dev.isFake ? "N/A" : (dev.statusText || "未知");
+      // 將 "YYYY-MM-DDTHH:mm:ss" 轉為 "YYYY-MM-DD<br>HH:mm:ss"
+      const displayTime = dev.timeOnly
+        ? dev.timeOnly.split("T").join("<br>")
+        : (dev.isFake ? "從未上線" : "無時間記錄");
+      const timeText = displayTime;
+      // ────────────────────────────────────────────
+
+      const deviceHTML = `
+        <div class="device ${isInactive ? 'inactive' : ''}">
+          <div class="icon"><i class="fas fa-tablet-alt"></i></div>
+          <div class="device-id">${suffix}</div>
+          <div class="status ${levelClass}">${statusText}</div>
+          <div class="time">${timeText}</div>
+        </div>
+      `;
+      container.innerHTML += deviceHTML;
+    });
+    if (container.innerHTML.trim() === "") {
+      container.innerHTML = '<div style="color:#666;padding:30px;font-size:1.4rem;text-align:center;">無平板上線</div>';
+    }
+  });
+});
+setTimeout(() => location.reload(), 5 * 60 * 1000);
+/*]]>*/
+</script>
+</body>
+</html>

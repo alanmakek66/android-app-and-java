@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Usage Chart</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;                
+    min-height: 100vh;           
+  }
+
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background-color: #f8f9fa;
+    color: #333;
+    display: flex;               
+    flex-direction: column;
+  }
+    .top-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 50px;
+    background-color: #0C1F23;
+    color: white;
+    font-size: 20px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    padding-left: 30px;
+    z-index: 1000;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  }
+
+  .container {
+    margin-top: 70px;
+    padding: 20px 1.5vw;           
+    display: flex;
+    flex-wrap: wrap;
+    gap: 25px;
+    width: 100%;                  
+    max-width: none;               
+    margin-left: auto;
+    margin-right: auto;
+    flex: 1;
+    box-sizing: border-box;
+  }
+
+  .chart-box {
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 3px 15px rgba(0,0,0,0.08);
+    padding: 20px;
+  }
+
+  .bar-container {
+    flex: 0 0 62%;                
+    min-width: 500px;            
+  }
+    .pie-container {
+      flex: 0 0 30%;          
+      min-width: 320px;
+      max-width: 30%;
+    }
+    h2 {
+      margin: 0 0 16px 0;
+      text-align: center;
+      color: #0C1F23;
+      font-size: 1.35rem;
+    }
+    @media (max-width: 1100px) {
+      .bar-container, .pie-container {
+        flex: 0 0 100%;
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">Last Month Usage</div>
+
+  <div class="container">
+  <div class="chart-box bar-container">
+    <h2>CUC Station Usage</h2>
+    <div style="height: 65vh; min-height: 400px; max-height: 85vh;">
+      <canvas id="barChart"></canvas>
+    </div>
+  </div>
+
+  <div class="chart-box pie-container">
+    <h2>Usage Distribution</h2>
+    <div style="height: 65vh; min-height: 400px; max-height: 85vh;">
+      <canvas id="pieChart"></canvas>
+    </div>
+  </div>
+</div>
+
+  <script>
+    let barChartInstance = null;
+    let pieChartInstance = null;
+
+    
+    const BAR_COLOR = '#B7EDF3';     
+    const BAR_BORDER = 'rgba(140, 221, 232, 1)';
+
+    async function fetchAndUpdateCharts() {
+      try {
+        const response = await fetch('http://localhost:8080/task/getusageshd');
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+
+        const labels = data.map(item => item.cucid);
+        const usages = data.map(item => Number(item.usage));
+
+        // 銷毀舊圖表實例
+        if (barChartInstance) barChartInstance.destroy();
+        if (pieChartInstance) pieChartInstance.destroy();
+
+        // ── 垂直 Bar Chart ──
+        const ctxBar = document.getElementById('barChart').getContext('2d');
+        barChartInstance = new Chart(ctxBar, {
+          type: 'bar',
+          data: {
+            labels: labels,
+            datasets: [{
+              label: '使用量',
+              data: usages,
+              backgroundColor: BAR_COLOR,
+              borderColor: BAR_BORDER,
+              borderWidth: 1,
+              borderRadius: 4
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+            },
+            scales: {
+              x: {
+                title: {
+                  display: true,
+                  text: 'CUC-ID',
+                  font: { size: 14 }
+                }
+              },
+              y: {
+                beginAtZero: true,
+                title: {
+                  display: true,
+                  text: 'Usage',
+                  font: { size: 14 }
+                },
+                ticks: { stepSize: 50 }   
+              }
+            }
+          }
+        });
+
+        // ── Pie Chart ──（保持多色）
+        const ctxPie = document.getElementById('pieChart').getContext('2d');
+        pieChartInstance = new Chart(ctxPie, {
+          type: 'pie',
+          data: {
+            labels: labels,
+            datasets: [{
+              data: usages,
+              backgroundColor: [
+                '#FFD700',
+                '#800080',
+                '#008080',
+                '#FF4500',
+                '#E3F2FD',
+                'rgba(255, 159, 64, 0.75)'
+              ],
+              borderColor: '#fff',
+              borderWidth: 1.5
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: { padding: 16, font: { size: 13 } }
+              }
+            }
+          }
+        });
+
+      } catch (err) {
+        console.error('資料載入失敗:', err);
+      }
+    }
+
+    
+    window.addEventListener('load', fetchAndUpdateCharts);
+
+    
+    setInterval(fetchAndUpdateCharts, 30 * 60 * 1000);
+
+  </script>
+</body>
+</html>

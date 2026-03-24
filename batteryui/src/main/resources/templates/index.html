@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Monitor</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <style>
+        body { margin:0; padding:20px; background:#1a1a1a; color:white; font-family:Arial, sans-serif; }
+        .header { text-align:center; font-size:2.8rem; margin-bottom:30px; color:#00ff41; }
+        .grid { 
+            display:grid; 
+            grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); 
+            gap:30px; 
+            max-width:1600px; 
+            margin:0 auto; 
+        }
+        .card { 
+            background:#2d2d2d; 
+            border-radius:20px; 
+            padding:30px; 
+            text-align:center; 
+            box-shadow:0 10px 30px rgba(0,0,0,0.6);
+            transition:0.3s;
+        }
+        .card:hover { transform:translateY(-10px); }
+        .ipad-icon { font-size:100px; margin-bottom:20px; color:#1fe40d; }
+        .device-id { font-size:1.6rem; font-weight:bold; color:#e3e9f1; margin:15px 0; }
+        .status { 
+            font-size:1.1rem; 
+            font-weight:bold; 
+            margin:15px 0; 
+        }
+        .time { font-size:1.3rem; color:#ccc; }
+        .footer { text-align:center; margin-top:50px; font-size:1.2rem; color:#888; }
+
+        /* 電量顏色 */
+        .level-80 { color:#00ff41; } /* 綠 */
+        .level-60 { color:#ffff00; } /* 黃 */
+        .level-40 { color:#ffaa00; } /* 橘 */
+        .level-20 { color:#ff0000; } /* 紅 */
+        @media (max-width: 768px) {
+    .grid {
+      grid-template-columns: 1fr !important;   /* 手機強制一欄 */
+      gap: 20px;
+      padding: 10px;
+    }
+    .card {
+      padding: 20px;
+      border-radius: 15px;
+    }
+    .ipad-icon { font-size: 70px !important; }
+    .device-id { font-size: 1.4rem !important; }
+    .status { font-size: 1.3rem !important; }
+    .time { font-size: 1.2rem !important; }
+    .header { font-size: 2rem !important; }
+  }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+</head>
+<body>
+
+    <div class="header">
+        Live Tablet Monitor (<span th:text="${#lists.size(devices)}">0</span> 台)
+    </div>
+
+    <div class="grid">
+        <div class="card" th:each="dev : ${devices}">
+            <div class="ipad-icon">
+                <i class="fas fa-tablet-alt"></i>
+            </div>
+            <div class="device-id" th:text="${dev.deviceid}">CUC-XXX</div>
+            
+            <div class="status"
+     th:classappend="${dev.level >= 80 ? 'level-80' : dev.level >= 60 ? 'level-60' : dev.level >= 40 ? 'level-40' : 'level-20'}"
+     th:text="${dev.statusText}">
+    Discharging: 80%
+</div>
+            
+            <div class="time" th:text="${dev.timeOnly}">09:50:39</div>
+        </div>
+    </div>
+
+    <div class="footer">
+        latest update：<span th:text="${#dates.format(#dates.createNow(), 'yyyy-MM-dd HH:mm:ss')}"></span>
+        <br>5 mins auto update 
+    </div>
+
+    <script>
+    // 5分鐘自動刷新
+    setTimeout(() => location.reload(), 5 * 60 * 1000);
+
+    document.addEventListener("DOMContentLoaded", function () {
+        // 取得 latest update 時間
+        const latestText = document.querySelector(".footer span").textContent.trim();
+        const latestDate = new Date(latestText.replace(" ", "T") + "+08:00");
+
+        document.querySelectorAll(".card").forEach(card => {
+            const timeText = card.querySelector(".time").textContent.trim(); // 例如 "2025-12-04 14:30:25"
+
+            // 直接解析完整時間字串，永遠不會錯！
+            const deviceDate = new Date(timeText.replace(" ", "T") + "+08:00");
+
+            // 計算相差分鐘
+            const diffMinutes = (latestDate - deviceDate) / (1000 * 60);
+
+            // 超過 32 分鐘沒更新 → 變灰 + 紅框警示
+            if (diffMinutes > 32 || isNaN(deviceDate.getTime())) {
+                card.style.opacity = "0.35";
+                card.style.filter = "grayscale(100%)";
+                card.style.border = "4px solid #880000";
+                card.style.boxShadow = "0 0 20px rgba(150,0,0,0.8)";
+                card.style.transition = "all 0.8s ease";
+
+                card.querySelectorAll("*").forEach(el => {
+                    el.style.color = "#aaa !important";
+                });
+                card.querySelector(".ipad-icon i").style.color = "#666";
+            }
+        });
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Language Distribution Charts</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            font-family: system-ui, -apple-system, sans-serif;
+            background-color: #f8f9fa;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .top-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 50px;
+            background-color: #0C1F23;
+            color: white;
+            font-size: 20px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            padding-left: 30px;
+            z-index: 1000;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+        }
+
+        .main-content {
+            margin-top: 70px;
+            padding: 20px;
+            flex: 1;
+            display: flex;
+            gap: 30px;
+            min-height: 0;
+        }
+
+        .charts-area {
+            flex: 7;
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        .row {
+            display: flex;
+            gap: 25px;
+            justify-content: flex-start;
+            flex-wrap: wrap;
+        }
+
+        .chart-box {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 3px 15px rgba(0, 0, 0, 0.08);
+            padding: 16px 20px;
+            width: 320px;
+            box-sizing: border-box;
+            height: 380px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-box h2 {
+            margin: 0 0 12px 0;
+            text-align: center;
+            color: #0C1F23;
+            font-size: 1.3rem;
+        }
+
+        .chart-container {
+            flex: 1;
+            position: relative;
+        }
+
+        .overview-area {
+            flex: 3;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 3px 15px rgba(0, 0, 0, 0.08);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .overview-area h2 {
+            margin: 0 0 16px 0;
+            text-align: center;
+            color: #0C1F23;
+            font-size: 1.5rem;
+        }
+
+        #overviewChartContainer {
+            flex: 1;
+            position: relative;
+            min-height: 400px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">Language Distribution Charts</div>
+
+    <div class="main-content">
+        <!-- 左邊：6 個細項 pie chart（無圖例） -->
+        <div class="charts-area" id="chartsArea">
+            <div class="row" id="row1"></div>
+            <div class="row" id="row2"></div>
+        </div>
+
+        <!-- 右邊：整體大 pie chart（有圖例） -->
+        <div class="overview-area">
+            <h2 id="overviewTitle">整體語言分布</h2>
+            <div id="overviewChartContainer">
+                <canvas id="overviewChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 共用顏色池
+        const CHART_COLORS = [
+            '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0',
+            '#9966FF', '#FF9F40', '#E7E9ED', '#C9CBCF',
+            '#F7464A', '#46BFBD', '#FDB45C', '#949FB1',
+            '#4D5360', '#FFD700', '#DA70D6', '#00CED1',
+            '#FF6347', '#7CFC00', '#8A2BE2', '#FF4500'
+        ];
+
+        // 共用基礎設定（不含 legend）
+        const sharedOptions = {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                tooltip: {
+                    enabled: true,
+                    backgroundColor: 'rgba(0,0,0,0.75)',
+                    titleFont: { size: 14 },
+                    bodyFont: { size: 13 }
+                }
+            },
+            layout: {
+                padding: { top: 10, bottom: 10, left: 10, right: 10 }
+            }
+        };
+
+        // 小圖表專用設定：隱藏圖例
+        const smallChartOptions = {
+            ...sharedOptions,
+            plugins: {
+                ...sharedOptions.plugins,
+                legend: {
+                    display: false
+                }
+            }
+        };
+
+        // 大圖表專用設定：顯示圖例 + 標題
+        const largeChartOptions = {
+            ...sharedOptions,
+            plugins: {
+                ...sharedOptions.plugins,
+                legend: {
+                    display: true,
+                    position: 'bottom',
+                    labels: {
+                        padding: 20,
+                        font: { size: 14 },
+                        boxWidth: 14,
+                        usePointStyle: true
+                    }
+                },
+                title: {
+                    display: true,
+                    text: 'All Station Language Distribution',
+                    font: { size: 18 },
+                    padding: { top: 10, bottom: 20 }
+                }
+            }
+        };
+
+        let isLoading = false;
+
+        async function fetchAndDisplayCharts() {
+            if (isLoading) return;
+            isLoading = true;
+
+            // 清空左邊舊內容
+            document.getElementById('row1').innerHTML = '';
+            document.getElementById('row2').innerHTML = '';
+
+            // 清空右邊舊 canvas
+            const overviewContainer = document.getElementById('overviewChartContainer');
+            overviewContainer.innerHTML = '<canvas id="overviewChart"></canvas>';
+
+            try {
+                // 1. 左邊細項資料
+                const detailRes = await fetch('http://localhost:8080/task/getlangshd');
+                if (!detailRes.ok) throw new Error(`細項 API 錯誤: ${detailRes.status}`);
+                const detailData = await detailRes.json();
+
+                if (Array.isArray(detailData) && detailData.length > 0) {
+                    const itemsToShow = detailData.slice(0, 6);
+                    itemsToShow.forEach((item, index) => {
+                        const row = index < 3 ? 'row1' : 'row2';
+                        const ctx = createChartCanvas(item.cucid, row);
+                        createPieChart(ctx, item.languageList);
+                    });
+                } else {
+                    document.getElementById('row1').innerHTML = '<p style="text-align:center;color:#666;padding:40px;">無細項資料</p>';
+                }
+
+                // 2. 右邊整體資料
+                const overviewRes = await fetch('http://localhost:8080/task/getalllang');
+                if (!overviewRes.ok) throw new Error(`總覽 API 錯誤: ${overviewRes.status}`);
+                const overviewData = await overviewRes.json();
+
+                const allItem = Array.isArray(overviewData) ? overviewData[0] : overviewData;
+
+                if (allItem && allItem.cucid && allItem.languageList) {
+                    document.getElementById('overviewTitle').textContent = `${allItem.cucid}`;
+                    createOverviewPieChart(allItem.languageList);
+                } else {
+                    overviewContainer.innerHTML = '<p style="text-align:center;color:#666;padding:40px;">無整體資料</p>';
+                }
+
+            } catch (err) {
+                console.error('資料載入失敗:', err);
+                document.getElementById('row1').innerHTML = 
+                    `<p style="text-align:center;color:#c00;padding:40px;">載入失敗：${err.message}</p>`;
+                overviewContainer.innerHTML = 
+                    `<p style="text-align:center;color:#c00;padding:40px;">總覽載入失敗</p>`;
+            } finally {
+                isLoading = false;
+            }
+        }
+
+        function createChartCanvas(cucid, rowId) {
+            const chartBox = document.createElement('div');
+            chartBox.className = 'chart-box';
+
+            const title = document.createElement('h2');
+            title.textContent = cucid || '未知';
+            chartBox.appendChild(title);
+
+            const chartContainer = document.createElement('div');
+            chartContainer.className = 'chart-container';
+
+            const canvas = document.createElement('canvas');
+            chartContainer.appendChild(canvas);
+
+            chartBox.appendChild(chartContainer);
+            document.getElementById(rowId).appendChild(chartBox);
+
+            return canvas.getContext('2d');
+        }
+
+        function createPieChart(ctx, languageList) {
+            const labels = Object.keys(languageList);
+            const values = Object.values(languageList).map(v => Number(v) || 0);
+
+            const backgroundColor = labels.map((_, i) => 
+                CHART_COLORS[i % CHART_COLORS.length]
+            );
+
+            new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels,
+                    datasets: [{
+                        data: values,
+                        backgroundColor,
+                        borderColor: '#ffffff',
+                        borderWidth: 2
+                    }]
+                },
+                options: smallChartOptions   // 小圖表 → 無圖例
+            });
+        }
+
+        function createOverviewPieChart(languageList) {
+            const canvas = document.getElementById('overviewChart');
+            if (!canvas) return;
+
+            const ctx = canvas.getContext('2d');
+            const labels = Object.keys(languageList);
+            const values = Object.values(languageList).map(v => Number(v) || 0);
+
+            const backgroundColor = labels.map((_, i) => 
+                CHART_COLORS[i % CHART_COLORS.length]
+            );
+
+            new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels,
+                    datasets: [{
+                        data: values,
+                        backgroundColor,
+                        borderColor: '#ffffff',
+                        borderWidth: 3
+                    }]
+                },
+                options: largeChartOptions   
+            });
+        }
+
+        window.addEventListener('load', fetchAndDisplayCharts);
+    </script>
+</body>
+</html>
